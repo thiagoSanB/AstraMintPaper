@@ -45,12 +45,12 @@ class WebviewPlugin(AstraMintPaperPlugin):
         # Using self.settings to avoid the scoping bug from the fork
         html_path = self.settings.get('html_path', '')
         if not html_path:
-            print("AstraMintPaper: WebviewPlugin failed - No html_path provided.")
+            print("AstraMintPaper: Falha no WebviewPlugin - Nenhum html_path informado.")
             return False
 
         file_path = Path(html_path).absolute()
         if not file_path.is_file():
-            print(f"AstraMintPaper: WebviewPlugin failed - File not found: {file_path}")
+            print(f"AstraMintPaper: WebviewPlugin failed - Arquivo nao encontrado: {file_path}")
             return False
 
         self.webview = WebKit2.WebView()

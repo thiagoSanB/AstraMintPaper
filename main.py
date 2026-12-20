@@ -59,11 +59,11 @@ class AstraMintPaperApp:
         self._last_mouse_pressed = False
         GLib.timeout_add(150, self._poll_mouse_gdk)
 
-        #CPU Tracker
+        # Monitoramento de CPU
         psutil.cpu_percent(interval=None)
         GLib.timeout_add_seconds(2, self.broadcast_stats)
         
-        # Launch the temporary UI
+        # Inicializa a janela do editor
         self.ui = AstraMintPaperEditor(self)
         self.setup_tray()
         GLib.idle_add(self._verify_app_integrity)
@@ -250,13 +250,13 @@ class AstraMintPaperApp:
         for engine in self.engines:
             geo = engine.mon.get('geometry')
             
-            # Translate global OS coordinates into local monitor coordinates
+            # Converte coordenadas globais da tela para coordenadas locais do monitor
             local_x = x - geo['x']
             local_y = y - geo['y']
             
             engine.handle_event("MOUSE_MOVE", {"local_x": local_x, "local_y": local_y})
         
-        # Returning False tells GLib.idle_add to run this exactly once per event
+        # Retorna False para o GLib.idle_add executar apenas uma vez por evento
         return False 
 
     def _is_screen_locked(self):
