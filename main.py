@@ -1,0 +1,341 @@
+import os
+import fcntl
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+os.chdir(BASE_DIR)
+
+import glob
+for _old_sock in glob.glob("/tmp/astrampv_*.sock"):
+    try:
+        os.remove(_old_sock)
+    except Exception:
+        pass
+
+_LOCK_FILE = open("/tmp/astramintpaper.lock", "w")
+try:
+    fcntl.flock(_LOCK_FILE, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    print("AstraMintPaper já está em execução!")
+    raise SystemExit(0)
+
+import gi
+import json
+gi.require_version('Gtk', '3.0')
+gi.require_version('AyatanaAppIndicator3', '0.1')
+from gi.repository import Gtk, GLib, Gdk
+GLib.set_prgname("AstraMintPaper")
+GLib.set_application_name("AstraMintPaper")
+from gi.repository import AyatanaAppIndicator3 as AppIndicator
+import signal
+import sys
+import psutil
+
+from engine.window import AstraMintPaperEngine
+from engine.display import sync_config
+from engine.tracker import AstraMintPaperTracker
+from plugins.webview import WebviewPlugin
+from plugins.mp4 import Mp4Plugin
+from ui.editor import AstraMintPaperEditor
+
+
+class AstraMintPaperApp:
+    def __init__(self):
+        if not os.path.isfile("config.json") and os.path.isfile("config.example.json"):
+            import shutil
+            shutil.copy("config.example.json", "config.json")
+        self.config = sync_config()
+        self.engines = []
+        
+        for mon_data in self.config.get('monitors', []):
+            engine = AstraMintPaperEngine(mon_data)
+            self.engines.append(engine)
+        GLib.timeout_add(1000, self._deferred_load_plugins)
+
+        self.tracker = AstraMintPaperTracker(self.engines)
+
+        GLib.timeout_add(1500, self.run_tracker)
+        
+        # Polling seguro de mouse via Gdk (compativel com X11 e Wayland sem threads extras)
+        self._last_mouse_pos = (-1, -1)
+        self._last_mouse_pressed = False
+        GLib.timeout_add(150, self._poll_mouse_gdk)
+
+        #CPU Tracker
+        psutil.cpu_percent(interval=None)
+        GLib.timeout_add_seconds(2, self.broadcast_stats)
+        
+        # Launch the temporary UI
+        self.ui = AstraMintPaperEditor(self)
+        self.setup_tray()
+        GLib.idle_add(self._verify_app_integrity)
+
+
+    def _deferred_load_plugins(self):
+        for idx, mon_data in enumerate(self.config.get('monitors', [])):
+            file_path = mon_data.get("active_preset_path", "")
+            if file_path and idx < len(self.engines):
+                self.load_preset_to_monitor(idx, file_path)
+        return False
+
+    def _deferred_load_plugins(self):
+        for idx, mon_data in enumerate(self.config.get('monitors', [])):
+            file_path = mon_data.get("active_preset_path", "")
+            if file_path and idx < len(self.engines):
+                self.load_preset_to_monitor(idx, file_path)
+        return False
+
+    def save_config(self):
+        with open('config.json', 'w', encoding='utf-8') as f:
+            json.dump(self.config, f, indent=4)
+
+    def load_preset_to_monitor(self, mon_idx, file_path, save=True):
+        print(f"Engine: Routing {file_path} to Monitor {mon_idx} (save={save})")
+
+        self.config['monitors'][mon_idx]['active_preset_path'] = file_path
+        if save:
+            self.save_config()
+
+        ext = file_path.lower().split('.')[-1]
+
+        if ext == 'mp4':
+            settings = {
+                "video_path": file_path,
+                "muted": self.config['monitors'][mon_idx].get("is_muted", True),
+                "volume": self.config['monitors'][mon_idx].get("volume", 50),
+                "fps_limit": self.config['monitors'][mon_idx].get("fps_limit", 60),
+                "filter": self.config.get("global_filter", "none")
+            }
+            self.engines[mon_idx].load_plugin(Mp4Plugin, settings)
+        elif ext == 'html':
+            settings = {
+                "html_path": file_path,
+                "muted": self.config['monitors'][mon_idx].get("is_muted", True),
+                "volume": self.config['monitors'][mon_idx].get("volume", 50),
+                "fps_limit": self.config['monitors'][mon_idx].get("fps_limit", 60),
+                "filter": self.config.get("global_filter", "none")
+            }
+            self.engines[mon_idx].load_plugin(WebviewPlugin, settings)
+
+    def setup_tray(self):
+
+        icon_path = os.path.join(BASE_DIR, "assets", "astramintpaper.png")
+        self.indicator= AppIndicator.Indicator.new(
+            "astramintpaper",
+            icon_path,
+            AppIndicator.IndicatorCategory.APPLICATION_STATUS
+        )
+        self.indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE)
+        if hasattr(self.indicator, "set_title"):
+            self.indicator.set_title("AstraMintPaper")
+        self.indicator.set_menu(self.build_tray_menu())
+
+    def _get_autostart_path(self):
+        autostart_dir = os.path.join(os.path.expanduser("~"), ".config", "autostart")
+        os.makedirs(autostart_dir, exist_ok=True)
+        return os.path.join(autostart_dir, "astramintpaper.desktop")
+
+    def _is_autostart_enabled(self):
+        return os.path.isfile(self._get_autostart_path())
+
+    def _toggle_autostart(self, widget):
+        desktop_file = self._get_autostart_path()
+        if widget.get_active():
+            py_exec = sys.executable
+            main_script = os.path.abspath(__file__)
+            icon_file = os.path.join(BASE_DIR, "assets", "astramintpaper.png")
+            content = (
+                "[Desktop Entry]\n"
+                "Type=Application\n"
+                "Name=AstraMintPaper\n"
+                "Comment=Live Wallpaper Engine (X11 & Wayland)\n"
+                f"Exec=\"{py_exec}\" \"{main_script}\"\n"
+                f"Icon={icon_file}\n"
+                "X-GNOME-Autostart-Delay=3\n"
+                "Terminal=false\n"
+                "StartupNotify=false\n"
+            )
+            with open(desktop_file, "w", encoding="utf-8") as f:
+                f.write(content)
+        else:
+            if os.path.isfile(desktop_file):
+                os.remove(desktop_file)
+
+    def _get_tray_labels(self):
+        lang = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "en").lower()
+        if lang.startswith("pt"):
+            return {
+                "editor": "Abrir o editor",
+                "autostart": "Iniciar com o sistema",
+                "quit": "Sair do AstraNexus"
+            }
+        elif lang.startswith("es"):
+            return {
+                "editor": "Abrir el editor",
+                "autostart": "Iniciar con el sistema",
+                "quit": "Salir de AstraNexus"
+            }
+        return {
+            "editor": "Open Editor",
+            "autostart": "Start with system",
+            "quit": "Quit AstraNexus"
+        }
+
+    def build_tray_menu(self):
+        labels = self._get_tray_labels()
+        menu = Gtk.Menu()
+
+        item_editor = Gtk.MenuItem(label=labels["editor"])
+        item_editor.connect("activate", self.show_editor)
+        menu.append(item_editor)
+
+        self.item_autostart = Gtk.CheckMenuItem(label=labels["autostart"])
+        self.item_autostart.set_active(self._is_autostart_enabled())
+        self.item_autostart.connect("toggled", self._toggle_autostart)
+        menu.append(self.item_autostart)
+
+        menu.append(Gtk.SeparatorMenuItem())
+
+        item_quit = Gtk.MenuItem(label=labels["quit"])
+        item_quit.connect("activate", self.quit)
+        menu.append(item_quit)
+
+        menu.show_all()
+        return menu
+
+    def show_editor(self, source):
+        if hasattr(self.ui, "prepare_session"):
+            self.ui.prepare_session()
+        self.ui.show_all()
+        self.ui.present()
+
+    def _poll_mouse_gdk(self):
+        display = Gdk.Display.get_default()
+        if not display:
+            return True
+        seat = display.get_default_seat()
+        if not seat:
+            return True
+        pointer = seat.get_pointer()
+        if not pointer:
+            return True
+        _, x, y = pointer.get_position()
+        if (x, y) != self._last_mouse_pos:
+            self._last_mouse_pos = (x, y)
+            self._dispatch_mouse_events(x, y)
+
+        return True
+
+    def _dispatch_mouse_click(self, x, y, pressed):
+        for engine in self.engines:
+            geo = engine.mon.get('geometry')
+
+            if (geo['x'] <= x <= geo['x'] + geo['w'] and geo['y'] <= y <= geo['y'] + geo['h']):
+                engine.handle_event("MOUSE_CLICK", {"clicked": pressed})
+
+            return False
+
+    # NEW: Translate coordinates and broadcast to the router
+    def _dispatch_mouse_events(self, x, y):
+        for engine in self.engines:
+            geo = engine.mon.get('geometry')
+            
+            # Translate global OS coordinates into local monitor coordinates
+            local_x = x - geo['x']
+            local_y = y - geo['y']
+            
+            engine.handle_event("MOUSE_MOVE", {"local_x": local_x, "local_y": local_y})
+        
+        # Returning False tells GLib.idle_add to run this exactly once per event
+        return False 
+
+    def _is_screen_locked(self):
+        try:
+            out = subprocess.check_output(
+                ["loginctl", "show-session", os.environ.get("XDG_SESSION_ID", "auto"), "-p", "LockedHint"],
+                encoding="utf-8", stderr=subprocess.DEVNULL, timeout=0.3
+            )
+            return "LockedHint=yes" in out
+        except Exception:
+            return False
+
+    def broadcast_stats(self):
+        cpu = psutil.cpu_percent(interval=None)
+        ram = psutil.virtual_memory().percent
+
+        locked = self._is_screen_locked()
+        if locked != getattr(self, "_was_screen_locked", False):
+            self._was_screen_locked = locked
+            if locked:
+                for engine in self.engines:
+                    engine.handle_event("SET_PAUSED", {"should_pause": True})
+            else:
+                for m in self.tracker.monitors:
+                    m["was_paused"] = None
+                self.tracker.last_check_time = 0
+                self.tracker.update()
+
+        # Protecao contra vazamento de memoria em sessoes longas: reinicia player se passar de 650MB
+        for idx, engine in enumerate(self.engines):
+            plugin = getattr(engine, "plugin", None)
+            proc = getattr(plugin, "proc", None)
+            if proc and proc.poll() is None:
+                try:
+                    mem_mb = psutil.Process(proc.pid).memory_info().rss / (1024 * 1024)
+                    if mem_mb > 650:
+                        path = self.config["monitors"][idx].get("active_preset_path", "")
+                        if path:
+                            print(f"AstraMintPaper [MEM-GUARD]: Reiniciando player da Tela {idx+1} ({mem_mb:.0f}MB)")
+                            self.load_preset_to_monitor(idx, path, save=False)
+                except Exception:
+                    pass
+            engine.handle_event("SYS_STATS", {"cpu": cpu, "ram": ram})
+        return True
+
+    def run_tracker(self):
+        self.tracker.update()
+        return True
+
+    def _safety_watchdog(self):
+        # 1. Verifica se algum plugin MPV travou ou caiu
+        for engine in self.engines:
+            if engine.plugin and hasattr(engine.plugin, "is_healthy"):
+                if not engine.plugin.is_healthy():
+                    print("AstraMintPaper [FAIL-SAFE]: Encerrando app para proteger o servidor grafico!")
+                    self.quit()
+                    return False
+        # 2. Verifica se o uso de CPU do processo passou de 90% (sinal de loop travado)
+        if psutil.Process(os.getpid()).cpu_percent(interval=None) > 90.0:
+            print("AstraMintPaper [FAIL-SAFE]: Uso critico de CPU detectado. Encerrando por seguranca!")
+            self.quit()
+            return False
+        return True
+
+    def quit(self, *args):
+        # NEW: Cleanly stop the background mouse thread on exit
+        if hasattr(self, 'mouse_listener'):
+            self.mouse_listener.stop()
+            
+        for engine in self.engines:
+            if engine.plugin:
+                engine.plugin.teardown()
+            engine.window.destroy()
+        Gtk.main_quit()
+        sys.exit(0)
+
+    def run(self):
+        GLib.timeout_add_seconds(1, self._safety_watchdog)
+        if "--test" in sys.argv:
+            try:
+                idx = sys.argv.index("--test")
+                secs = int(sys.argv[idx + 1])
+                print(f"AstraMintPaper [MODO TESTE]: Encerramento automatico agendado para {secs}s.")
+                GLib.timeout_add_seconds(secs, self.quit)
+            except Exception:
+                GLib.timeout_add_seconds(60, self.quit)
+        signal.signal(signal.SIGINT, self.quit)
+        signal.signal(signal.SIGTERM, self.quit)
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, self.quit)
+        Gtk.main()
+
+if __name__ == "__main__":
+    app = AstraMintPaperApp()
+    app.run()

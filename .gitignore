@@ -1,0 +1,14 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+config.json
+.first_run_done
+*.log
+.vscode/
+pyrightconfig.json
+*.bak
+*~
+videos/*
+!videos/.gitkeep

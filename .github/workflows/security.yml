@@ -1,0 +1,32 @@
+name: Security & Integrity Audit
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install security scanners
+        run: |
+          sudo apt-get update && sudo apt-get install -y shellcheck
+          pip install bandit
+
+      - name: Audit Shell scripts
+        run: shellcheck setup.sh
+
+      - name: Audit Python code
+        run: bandit -r main.py engine/ plugins/ ui/ -ll
+
+      - name: Verify SHA256SUMS manifest
+        run: sha256sum -c SHA256SUMS

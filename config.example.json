@@ -1,0 +1,41 @@
+{
+    "engine_version": "1.0.0",
+    "monitors": [
+        {
+            "id": 0,
+            "name": "GSM DP-1",
+            "isPrimary": true,
+            "geometry": {
+                "x": 1360,
+                "y": 0,
+                "w": 1920,
+                "h": 1080
+            },
+            "orientation": "landscape",
+            "scale_factor": 1,
+            "is_muted": true,
+            "volume": 50,
+            "performance_mode": true,
+            "fps_limit": 60,
+            "active_preset_path": "videos/zelda-skyward-sword.3840x2160.mp4"
+        },
+        {
+            "id": 1,
+            "name": "SAM HDMI-0",
+            "isPrimary": false,
+            "geometry": {
+                "x": 0,
+                "y": 100,
+                "w": 1360,
+                "h": 768
+            },
+            "orientation": "landscape",
+            "scale_factor": 1,
+            "is_muted": true,
+            "volume": 50,
+            "performance_mode": true,
+            "fps_limit": 60,
+            "active_preset_path": "videos/zelda-pixel-art.3840x2160.mp4"
+        }
+    ]
+}
