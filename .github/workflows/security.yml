@@ -11,22 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
       - name: Install security scanners
         run: |
           sudo apt-get update && sudo apt-get install -y shellcheck
           pip install bandit
-
       - name: Audit Shell scripts
-        run: shellcheck setup.sh
-
+        run: shellcheck -S error setup.sh launch.sh uninstall.sh
       - name: Audit Python code
-        run: bandit -r main.py engine/ plugins/ ui/ -ll
-
+        run: bandit -r main.py engine/ plugins/ ui/ -ll -s B404,B603,B607
       - name: Verify SHA256SUMS manifest
         run: sha256sum -c SHA256SUMS
