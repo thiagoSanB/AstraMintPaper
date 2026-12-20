@@ -14,14 +14,11 @@ FILTER_BASE = {
     "invert": "negate",
 }
 
-def build_vf_string(filter_key="none", brightness=0, fps_limit=60):
+def build_vf_string(filter_key="none", fps_limit=60):
     parts = []
     base = FILTER_BASE.get(filter_key, "")
     if base:
         parts.append(base)
-    if brightness != 0:
-        b_val = max(-0.5, min(0.5, brightness / 100.0))
-        parts.append(f"eq=brightness={b_val:.2f}")
     if int(fps_limit) < 60:
         parts.append(f"fps={int(fps_limit)}")
     return f"lavfi=[{','.join(parts)}]" if parts else ""
@@ -58,9 +55,9 @@ class Mp4Plugin(AstraMintPaperPlugin):
     def _build_mpv_options(self):
         muted = "yes" if self.settings.get('muted', True) else "no"
         volume = str(self.settings.get('volume', 50))
+        brightness = str(int(self.settings.get('brightness', 0)))
         vf = build_vf_string(
             self.settings.get('color_filter', 'none'),
-            self.settings.get('brightness', 0),
             self.settings.get('fps_limit', 60)
         )
         self._ipc_dir = tempfile.mkdtemp(prefix="astrampv_")
@@ -70,9 +67,8 @@ class Mp4Plugin(AstraMintPaperPlugin):
         opts = [
             "--loop=inf", "--no-osc", "--no-osd-bar", "--no-input-default-bindings",
             "--no-config", "--hwdec=auto-copy", "--vo=gpu", "--profile=fast",
-            "--vd-lavc-threads=0", "--cache=no", "--stop-screensaver=no",
-            "--demuxer-max-bytes=32M", f"--mute={muted}", f"--volume={volume}",
-            f"--input-ipc-server={self.ipc_path}",
+            "--vd-lavc-threads=0", "--cache=no", f"--mute={muted}", f"--volume={volume}",
+            f"--brightness={brightness}", f"--input-ipc-server={self.ipc_path}",
         ]
         if vf:
             opts.append(f"--vf={vf}")
@@ -113,7 +109,6 @@ class Mp4Plugin(AstraMintPaperPlugin):
     def _refresh_vf(self):
         vf = build_vf_string(
             self.settings.get('color_filter', 'none'),
-            self.settings.get('brightness', 0),
             self.settings.get('fps_limit', 60)
         )
         self._send_ipc(["set_property", "vf", vf])
@@ -143,8 +138,9 @@ class Mp4Plugin(AstraMintPaperPlugin):
             self.settings["color_filter"] = data.get("filter", "none")
             self._refresh_vf()
         elif event_type == "SET_BRIGHTNESS":
-            self.settings["brightness"] = int(data.get("brightness", 0))
-            self._refresh_vf()
+            bval = int(data.get("brightness", 0))
+            self.settings["brightness"] = bval
+            self._send_ipc(["set_property", "brightness", bval])
         elif event_type == "SET_FPS":
             self.settings["fps_limit"] = int(data.get("fps", 60))
             self._refresh_vf()
