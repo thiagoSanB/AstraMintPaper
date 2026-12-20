@@ -34,6 +34,22 @@ class AstraMintPaperEditor(Gtk.Window):
         fbox.pack_start(self.fcombo, True, True, 0)
         box.pack_start(fbox, False, False, 2)
 
+        bf_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        bf_box.pack_start(Gtk.Label(label=TEXTS["brightness"]), False, False, 0)
+        self.bscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -50, 30, 5)
+        self.bscale.set_value(self.app_ref.config.get("global_brightness", 0))
+        self.bscale.connect("value-changed", self._on_bchange)
+        bf_box.pack_start(self.bscale, True, True, 0)
+
+        bf_box.pack_start(Gtk.Label(label=TEXTS["fps"]), False, False, 0)
+        self.fps_combo = Gtk.ComboBoxText()
+        self.fps_combo.append("60", "60 FPS")
+        self.fps_combo.append("30", "30 FPS")
+        self.fps_combo.set_active_id(str(self.app_ref.config.get("global_fps", 60)))
+        self.fps_combo.connect("changed", self._on_fpschange)
+        bf_box.pack_start(self.fps_combo, False, False, 0)
+        box.pack_start(bf_box, False, False, 2)
+
         foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         sbtn = Gtk.Button(label=TEXTS["save"])
         sbtn.get_style_context().add_class("suggested-action")
@@ -53,6 +69,16 @@ class AstraMintPaperEditor(Gtk.Window):
         fk = c.get_active_id() or "none"
         self.app_ref.config["global_filter"] = fk
         for e in self.app_ref.engines: e.handle_event("SET_FILTER", {"filter": fk})
+
+    def _on_bchange(self, s):
+        bv = int(s.get_value())
+        self.app_ref.config["global_brightness"] = bv
+        for e in self.app_ref.engines: e.handle_event("SET_BRIGHTNESS", {"brightness": bv})
+
+    def _on_fpschange(self, c):
+        fv = int(c.get_active_id() or 60)
+        self.app_ref.config["global_fps"] = fv
+        for e in self.app_ref.engines: e.handle_event("SET_FPS", {"fps": fv})
 
     def _has_audio(self, fp):
         if not fp or not os.path.isfile(fp): return False

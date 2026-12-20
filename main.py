@@ -101,7 +101,7 @@ class AstraMintPaperApp:
                 "video_path": file_path,
                 "muted": self.config['monitors'][mon_idx].get("is_muted", True),
                 "volume": self.config['monitors'][mon_idx].get("volume", 50),
-                "fps_limit": self.config['monitors'][mon_idx].get("fps_limit", 60),
+                "fps_limit": self.config.get("global_fps", 60),
                 "filter": self.config.get("global_filter", "none")
             }
             self.engines[mon_idx].load_plugin(Mp4Plugin, settings)
@@ -110,7 +110,7 @@ class AstraMintPaperApp:
                 "html_path": file_path,
                 "muted": self.config['monitors'][mon_idx].get("is_muted", True),
                 "volume": self.config['monitors'][mon_idx].get("volume", 50),
-                "fps_limit": self.config['monitors'][mon_idx].get("fps_limit", 60),
+                "fps_limit": self.config.get("global_fps", 60),
                 "filter": self.config.get("global_filter", "none")
             }
             self.engines[mon_idx].load_plugin(WebviewPlugin, settings)
@@ -200,6 +200,18 @@ class AstraMintPaperApp:
 
         menu.show_all()
         return menu
+
+    def _toggle_manual_pause(self, widget):
+        self._manual_paused = not getattr(self, "_manual_paused", False)
+        self.item_pause.set_label(TEXTS["resume_all"] if self._manual_paused else TEXTS["pause_all"])
+        if self._manual_paused:
+            for eng in self.engines:
+                eng.handle_event("SET_PAUSED", {"should_pause": True})
+        else:
+            for m in self.tracker.monitors:
+                m["was_paused"] = None
+            self.tracker.last_check_time = 0
+            self.tracker.update()
 
     def show_editor(self, source):
         if hasattr(self.ui, "prepare_session"):
@@ -291,7 +303,8 @@ class AstraMintPaperApp:
         return True
 
     def run_tracker(self):
-        self.tracker.update()
+        if not getattr(self, "_manual_paused", False):
+            self.tracker.update()
         return True
 
     def _safety_watchdog(self):
