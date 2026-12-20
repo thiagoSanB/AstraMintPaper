@@ -2,10 +2,10 @@ import os, json, shutil, socket, subprocess, tempfile, gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk
 from pathlib import Path
-from engine.base import AstraMintPaperPlugin, AstraMintPaperEvents
+from astramint.core.base import AstraMintPaperPlugin, AstraMintPaperEvents
 
 IS_WAYLAND = os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or bool(os.environ.get("WAYLAND_DISPLAY"))
-SHADERS_DIR = Path(__file__).resolve().parent.parent / "assets" / "shaders"
+SHADERS_DIR = Path(__file__).resolve().parents[2] / "assets" / "shaders"
 
 SHADER_MAP = {
     "none": "",

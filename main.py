@@ -29,12 +29,12 @@ import signal
 import sys
 import psutil
 
-from engine.window import AstraMintPaperEngine
-from engine.display import sync_config
-from engine.tracker import AstraMintPaperTracker
-from plugins.webview import WebviewPlugin
-from plugins.mp4 import Mp4Plugin
-from ui.editor import AstraMintPaperEditor
+from astramint.core.window import AstraMintPaperEngine
+from astramint.core.display import sync_config
+from astramint.core.tracker import AstraMintPaperTracker
+from astramint.players.webview import WebviewPlugin
+from astramint.players.mp4 import Mp4Plugin
+from astramint.ui.editor import AstraMintPaperEditor
 
 
 class AstraMintPaperApp:
@@ -88,7 +88,7 @@ class AstraMintPaperApp:
             json.dump(self.config, f, indent=4)
 
     def load_preset_to_monitor(self, mon_idx, file_path, save=True):
-        print(f"Engine: Routing {file_path} to Monitor {mon_idx} (save={save})")
+        print(f"AstraMintPaper: Carregando {file_path} to Monitor {mon_idx} (save={save})")
 
         self.config['monitors'][mon_idx]['active_preset_path'] = file_path
         if save:
@@ -324,7 +324,7 @@ class AstraMintPaperApp:
 
     def _verify_app_integrity(self):
         try:
-            from engine.integrity import verify_integrity
+            from astramint.security.integrity import verify_integrity
             tampered = verify_integrity()
             if tampered:
                 dlg = Gtk.MessageDialog(

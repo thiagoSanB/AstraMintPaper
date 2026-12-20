@@ -22,6 +22,6 @@ jobs:
       - name: Audit Shell scripts
         run: shellcheck -S error setup.sh launch.sh uninstall.sh
       - name: Audit Python code
-        run: bandit -r main.py engine/ plugins/ ui/ -ll -s B404,B603,B607
+        run: bandit -r main.py astramint/ -ll -s B404,B603,B607
       - name: Verify SHA256SUMS manifest
         run: sha256sum -c SHA256SUMS

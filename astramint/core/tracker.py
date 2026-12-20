@@ -2,7 +2,7 @@ import os
 import subprocess
 import time
 from gi.repository import Gdk
-from engine.base import AstraMintPaperEvents
+from astramint.core.base import AstraMintPaperEvents
 
 IS_WAYLAND = os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or bool(os.environ.get("WAYLAND_DISPLAY"))
 

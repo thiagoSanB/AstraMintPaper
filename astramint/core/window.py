@@ -112,7 +112,7 @@ class AstraMintPaperEngine:
 
         self.plugin = plugin_class(self, settings)
         if not self.plugin.setup():
-            print(f"AstraMintPaper: Failed to load plugin {plugin_class.__name__}")
+            print(f"AstraMintPaper: Falha ao carregar player {plugin_class.__name__}")
             self.plugin = None
             self.window.show_all()
         

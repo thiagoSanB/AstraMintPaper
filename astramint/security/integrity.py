@@ -1,9 +1,9 @@
 import hashlib
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 MANIFEST_PATH = BASE_DIR / "SHA256SUMS"
-TRACKED_PATTERNS = ("main.py", "setup.sh", "engine/*.py", "plugins/*.py", "ui/*.py")
+TRACKED_PATTERNS = ("main.py", "setup.sh", "astramint/*.py", "astramint/*/*.py")
 
 def _compute_sha256(filepath: Path) -> str:
     h = hashlib.sha256()

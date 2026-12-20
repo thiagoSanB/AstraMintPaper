@@ -2,9 +2,9 @@ import os, copy, json, subprocess, gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Pango
 from pathlib import Path
-from ui.i18n import TEXTS, FILTERS
+from astramint.ui.i18n import TEXTS, FILTERS
 
-VIDEOS_DIR = Path(__file__).resolve().parent.parent / "videos"
+VIDEOS_DIR = Path(__file__).resolve().parents[2] / "videos"
 EXTS = (".mp4", ".webm", ".mkv", ".avi", ".mov", ".html")
 
 class AstraMintPaperEditor(Gtk.Window):

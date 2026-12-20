@@ -4,7 +4,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk
 
-CONFIG_FILE = Path(__file__).resolve().parent.parent / "config.json"
+CONFIG_FILE = Path(__file__).resolve().parents[2] / "config.json"
 
 def detect_connected_monitors() -> list[dict]:
     display = Gdk.Display.get_default()
@@ -17,6 +17,7 @@ def detect_connected_monitors() -> list[dict]:
         monitors.append({
             "id": idx,
             "name": mon.get_model() or f"Display-{idx + 1}",
+            "scale": mon.get_scale_factor(),
             "geometry": {"x": geo.x, "y": geo.y, "w": geo.width, "h": geo.height},
         })
     return monitors

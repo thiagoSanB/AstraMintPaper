@@ -5,7 +5,7 @@ from gi.repository import Gtk, GLib, Gdk, WebKit2
 from pathlib import Path
 import json
 
-from engine.base import AstraMintPaperPlugin, AstraMintPaperEvents
+from astramint.core.base import AstraMintPaperPlugin, AstraMintPaperEvents
 
 class WebviewPlugin(AstraMintPaperPlugin):
     
