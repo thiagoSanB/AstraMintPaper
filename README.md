@@ -1,55 +1,31 @@
-**Mintpaper Engine**
+# AstraMintPaper
 
-A lightweight, interactive wallpaper engine for Linux Mint. Mintpaper Engine allows you to run HTML/JS/CSS presets or videos as your desktop wallpaper with support for multi-monitor setups, system-tray control, and real-time system stat injection.
-Installation and Requirements
-Linux Mint 22.3
+Motor de papéis de parede animados (MP4, WebM, MKV, HTML) para Linux com suporte híbrido **X11 e Wayland**, gerenciamento individual para **múltiplos monitores** (incluindo 4K), **filtros de cor globais**, **verificação de integridade SHA-256** e interface multilíngue (**PT / ES / EN**).
 
-**If you want to collaborate please contact me on discord @nepputty**
+> Fork aprimorado e expandido a partir do projeto original [MintpaperEngine](https://github.com/Neppity3303/MintpaperEngine).
 
-The included setup.sh script is optimized for Linux Mint 22.3. Running the script will automatically detect and install all necessary system headers and Python dependencies.
-Linux Mint 22.2 and Older
+## Principais Recursos
+- **X11 & Wayland:** Compatível com Cinnamon, XFCE, MATE, KDE Plasma e compositores Wayland (`wlr-layer-shell` / `mpvpaper`).
+- **Multi-Monitor Independente:** Configuração individual por tela com detecção automática de resolução e decodificação adaptativa (4K e Full HD/HD).
+- **Preview antes de salvar:** Teste vídeos com **Confirmar** e grave definitivamente com **Salvar** (fechar a janela no `X` restaura o papel de parede e áudio anteriores).
+- **Filtros de Cor Globais:** Aplique **Normal, Quente, Frio, Preto e Branco** ou **Inverter Cores** simultaneamente em todos os monitores.
+- **Pausa Inteligente:** Pausa automaticamente apenas no monitor onde houver janela em tela cheia/maximizada e pausa todas as telas ao bloquear a sessão.
+- **Segurança e Estabilidade:** Verificação de integridade `SHA256SUMS` na inicialização, bloqueio de instância única, Watchdog gráfico e controle de memória.
 
-If you are running version 22.2, the automatic installer may not be able to resolve all system-level dependencies. You must manually ensure the following packages are installed via apt before running the setup script:
+## Instalação Rápida
 
-**General Setup**
-
-Clone the repository and run the automated setup:
-
-
-git clone --single-branch --branch main https://github.com/Neppity3303/MintpaperEngine.git
-
-cd MintpaperEngine
-
+```bash
+git clone https://https://github.com
+cd AstraMintPaper
+chmod +x setup.sh
 ./setup.sh
+```
 
-**Creating Interactive Presets**
+Após instalar, procure por **AstraMintPaper** no menu de aplicativos do seu sistema ou ative **Iniciar com o sistema** pelo ícone na bandeja.
 
-The engine looks for an index.html file within your folder in the /presets/ directory.
-Input Handling
+## Verificação de Integridade
+Para auditar manualmente os arquivos antes de executar:
 
-The engine injects mouse and click data directly into the JavaScript context. Implement these functions in your window object to make your wallpaper responsive:
-JavaScript
-
-// Monitor-space mouse coordinates
-window.updateMouse = (x, y) => {
-    // Logic for eye-tracking or hover effects
-};
-
-// Mouse button state
-window.updateClick = (isPressed) => {
-    // Logic for click-to-animate or interaction
-};
-
-**Hardware Integration**
-
-Real-time system statistics are pushed to the wallpaper every 2 seconds. This allows for reactive elements based on PC performance.
-JavaScript
-
-window.updateStats = (stats) => {
-    // Available data:
-    // stats.cpu (Percentage)
-    // stats.ram (Percentage)
-    // stats.disk (Percentage)
-};
-
-
+```bash
+sha256sum -c SHA256SUMS
+```
