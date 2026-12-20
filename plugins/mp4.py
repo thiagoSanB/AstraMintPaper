@@ -93,7 +93,7 @@ class Mp4Plugin(AstraMintPaperPlugin):
             "--no-osd-bar",
             "--no-input-default-bindings",
             "--no-config",
-            "--hwdec=no", "--cache=no", "--stop-screensaver=no", "--demuxer-max-bytes=32M",
+            "--hwdec=auto-copy", "--framedrop=vo", "--cache=no", "--stop-screensaver=no", "--demuxer-max-bytes=32M",
             "--vo=gpu",
             "--profile=fast",
             "--vd-lavc-threads=4",
