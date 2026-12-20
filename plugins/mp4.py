@@ -72,7 +72,6 @@ class Mp4Plugin(AstraMintPaperPlugin):
             "--no-config", "--hwdec=auto-copy", "--vo=gpu", "--profile=fast",
             "--vd-lavc-threads=0", "--cache=no", "--stop-screensaver=no",
             "--demuxer-max-bytes=32M", f"--mute={muted}", f"--volume={volume}",
-            f"--brightness={brightness}",
             f"--input-ipc-server={self.ipc_path}",
         ]
         if vf:
