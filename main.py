@@ -309,6 +309,30 @@ class AstraMintPaperApp:
             return False
         return True
 
+    def _verify_app_integrity(self):
+        try:
+            from engine.integrity import verify_integrity
+            tampered = verify_integrity()
+            if tampered:
+                dlg = Gtk.MessageDialog(
+                    transient_for=None, flags=0,
+                    message_type=Gtk.MessageType.WARNING,
+                    buttons=Gtk.ButtonsType.YES_NO,
+                    text="Aviso de Integridade — AstraMintPaper",
+                )
+                dlg.format_secondary_text(
+                    "Arquivos modificados fora da versão oficial:\n\n"
+                    + "\n".join(f"• {f}" for f in tampered)
+                    + "\n\nDeseja continuar mesmo assim?"
+                )
+                resp = dlg.run()
+                dlg.destroy()
+                if resp != Gtk.ResponseType.YES:
+                    self.quit()
+        except Exception:
+            pass
+        return False
+
     def quit(self, *args):
         # NEW: Cleanly stop the background mouse thread on exit
         if hasattr(self, 'mouse_listener'):
