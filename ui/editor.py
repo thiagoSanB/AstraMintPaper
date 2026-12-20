@@ -36,7 +36,8 @@ class AstraMintPaperEditor(Gtk.Window):
 
         bf_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         bf_box.pack_start(Gtk.Label(label=TEXTS["brightness"]), False, False, 0)
-        self.bscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -50, 30, 5)
+        self.bscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -50, 50, 1)
+        self.bscale.add_mark(0, Gtk.PositionType.BOTTOM, "0")
         self.bscale.set_value(self.app_ref.config.get("global_brightness", 0))
         self.bscale.connect("value-changed", self._on_bchange)
         bf_box.pack_start(self.bscale, True, True, 0)
@@ -71,7 +72,12 @@ class AstraMintPaperEditor(Gtk.Window):
         for e in self.app_ref.engines: e.handle_event("SET_FILTER", {"filter": fk})
 
     def _on_bchange(self, s):
-        bv = int(s.get_value())
+        raw_val = int(round(s.get_value()))
+        # Trava magnetica perto do zero (-4 a +4) para facilitar retornar ao padrao
+        if -4 <= raw_val <= 4 and raw_val != 0:
+            s.set_value(0)
+            return
+        bv = 0 if -4 <= raw_val <= 4 else raw_val
         self.app_ref.config["global_brightness"] = bv
         for e in self.app_ref.engines: e.handle_event("SET_BRIGHTNESS", {"brightness": bv})
 
