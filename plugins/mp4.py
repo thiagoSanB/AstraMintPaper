@@ -5,28 +5,20 @@ from pathlib import Path
 from engine.base import AstraMintPaperPlugin, AstraMintPaperEvents
 
 IS_WAYLAND = os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or bool(os.environ.get("WAYLAND_DISPLAY"))
+SHADERS_DIR = Path(__file__).resolve().parent.parent / "assets" / "shaders"
 
-FILTER_BASE = {
+SHADER_MAP = {
     "none": "",
-    "warm": "colorbalance=rs=0.42:gs=0.10:bs=-0.36:rm=0.26:bm=-0.24:rh=0.16:bh=-0.18",
-    "cold": "colorbalance=rs=-0.45:gs=0.08:bs=0.55:rm=-0.32:bm=0.40:rh=-0.24:bh=0.32",
-    "bw": "eq=saturation=0",
-    "invert": "negate",
+    "warm": str(SHADERS_DIR / "warm.glsl"),
+    "cold": str(SHADERS_DIR / "cold.glsl"),
+    "bw": str(SHADERS_DIR / "bw.glsl"),
+    "invert": str(SHADERS_DIR / "invert.glsl"),
 }
-
-def build_vf_string(filter_key="none", fps_limit=60):
-    parts = []
-    base = FILTER_BASE.get(filter_key, "")
-    if base:
-        parts.append(base)
-    if int(fps_limit) < 60:
-        parts.append(f"fps={int(fps_limit)}")
-    return f"lavfi=[{','.join(parts)}]" if parts else ""
 
 class Mp4Plugin(AstraMintPaperPlugin):
     @staticmethod
     def get_plugin_info():
-        return {'display_name': 'MP4 Player', 'description': 'Adaptive MPV wallpaper player'}
+        return {'display_name': 'MP4 Player', 'description': 'GPU-accelerated MPV wallpaper player'}
 
     @staticmethod
     def get_plugin_settings_info():
@@ -56,10 +48,9 @@ class Mp4Plugin(AstraMintPaperPlugin):
         muted = "yes" if self.settings.get('muted', True) else "no"
         volume = str(self.settings.get('volume', 50))
         brightness = str(int(self.settings.get('brightness', 0)))
-        vf = build_vf_string(
-            self.settings.get('color_filter', 'none'),
-            self.settings.get('fps_limit', 60)
-        )
+        fps_limit = int(self.settings.get('fps_limit', 60))
+        shader_path = SHADER_MAP.get(self.settings.get('color_filter', 'none'), "")
+
         self._ipc_dir = tempfile.mkdtemp(prefix="astrampv_")
         self.ipc_path = os.path.join(self._ipc_dir, "mpv.sock")
         mon_width = self.engine.mon.get('geometry', {}).get('w', 1920)
@@ -70,8 +61,10 @@ class Mp4Plugin(AstraMintPaperPlugin):
             "--vd-lavc-threads=0", "--cache=no", f"--mute={muted}", f"--volume={volume}",
             f"--brightness={brightness}", f"--input-ipc-server={self.ipc_path}",
         ]
-        if vf:
-            opts.append(f"--vf={vf}")
+        if shader_path and os.path.isfile(shader_path):
+            opts.append(f"--glsl-shaders={shader_path}")
+        if fps_limit < 60:
+            opts.append(f"--vf=lavfi=[fps={fps_limit}]")
         opts.extend(["--scale=spline36", "--dscale=mitchell"] if mon_width >= 2560 else ["--scale=bilinear", "--dscale=bilinear", "--cscale=bilinear"])
         return opts
 
@@ -106,13 +99,6 @@ class Mp4Plugin(AstraMintPaperPlugin):
         except Exception:
             pass
 
-    def _refresh_vf(self):
-        vf = build_vf_string(
-            self.settings.get('color_filter', 'none'),
-            self.settings.get('fps_limit', 60)
-        )
-        self._send_ipc(["set_property", "vf", vf])
-
     def teardown(self):
         if self.proc:
             self.proc.terminate()
@@ -135,12 +121,19 @@ class Mp4Plugin(AstraMintPaperPlugin):
         elif event_type == "SET_VOLUME":
             self._send_ipc(["set_property", "volume", int(data.get('volume', 50))])
         elif event_type == "SET_FILTER":
-            self.settings["color_filter"] = data.get("filter", "none")
-            self._refresh_vf()
+            fk = data.get("filter", "none")
+            self.settings["color_filter"] = fk
+            shader_path = SHADER_MAP.get(fk, "")
+            if shader_path and os.path.isfile(shader_path):
+                self._send_ipc(["change-list", "glsl-shaders", "set", shader_path])
+            else:
+                self._send_ipc(["change-list", "glsl-shaders", "clr", ""])
         elif event_type == "SET_BRIGHTNESS":
             bval = int(data.get("brightness", 0))
             self.settings["brightness"] = bval
             self._send_ipc(["set_property", "brightness", bval])
         elif event_type == "SET_FPS":
-            self.settings["fps_limit"] = int(data.get("fps", 60))
-            self._refresh_vf()
+            fps = int(data.get("fps", 60))
+            self.settings["fps_limit"] = fps
+            vf = f"lavfi=[fps={fps}]" if fps < 60 else ""
+            self._send_ipc(["set_property", "vf", vf])
