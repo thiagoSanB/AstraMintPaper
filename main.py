@@ -88,7 +88,7 @@ class AstraMintPaperApp:
             json.dump(self.config, f, indent=4)
 
     def load_preset_to_monitor(self, mon_idx, file_path, save=True):
-        print(f"AstraMintPaper: Carregando {file_path} to Monitor {mon_idx} (save={save})")
+        print(f"AstraMintPaper: Carregando {file_path} para o Monitor {mon_idx} (save={save})")
 
         self.config['monitors'][mon_idx]['active_preset_path'] = file_path
         if save:
@@ -245,7 +245,7 @@ class AstraMintPaperApp:
 
             return False
 
-    # NEW: Translate coordinates and broadcast to the router
+    # Converte coordenadas e envia para os motores de cada monitor
     def _dispatch_mouse_events(self, x, y):
         for engine in self.engines:
             geo = engine.mon.get('geometry')
@@ -347,7 +347,7 @@ class AstraMintPaperApp:
         return False
 
     def quit(self, *args):
-        # NEW: Cleanly stop the background mouse thread on exit
+        # Encerra limpo ao fechar o aplicativo
         if hasattr(self, 'mouse_listener'):
             self.mouse_listener.stop()
             

@@ -18,7 +18,7 @@ class WebviewPlugin(AstraMintPaperPlugin):
 
     @staticmethod
     def get_plugin_settings_info():
-        # This acts as the blueprint for the 0.40.00 Dynamic UI Control Panel
+        # Definicao dos controles de audio do player HTML
         return [
             {
                 'property': ['muted', 'volume'],
@@ -42,7 +42,7 @@ class WebviewPlugin(AstraMintPaperPlugin):
         self.webview = None
 
     def setup(self):
-        # Using self.settings to avoid the scoping bug from the fork
+        # Carrega as configuracoes isoladas desta instancia
         html_path = self.settings.get('html_path', '')
         if not html_path:
             print("AstraMintPaper: Falha no WebviewPlugin - Nenhum html_path informado.")
@@ -50,7 +50,7 @@ class WebviewPlugin(AstraMintPaperPlugin):
 
         file_path = Path(html_path).absolute()
         if not file_path.is_file():
-            print(f"AstraMintPaper: WebviewPlugin failed - Arquivo nao encontrado: {file_path}")
+            print(f"AstraMintPaper: Falha no WebviewPlugin - Arquivo nao encontrado: {file_path}")
             return False
 
         self.webview = WebKit2.WebView()
@@ -65,13 +65,13 @@ class WebviewPlugin(AstraMintPaperPlugin):
         self.engine.container.pack_start(self.webview, True, True, 0)
         self.engine.window.show_all()
 
-        # Apply initial audio state
+        # Aplica estado inicial de audio
         self.webview.set_is_muted(self.settings.get('muted', True))
         
-        # Load the local file
+        # Carrega o arquivo HTML local
         self.webview.load_uri(file_path.as_uri())
 
-        # Apply initial JS parameters once loaded
+        # Aplica parametros iniciais de JS apos carregar
         fps_limit = self.settings.get('fps_limit', 60)
         volume = self.settings.get('volume', 50)
         init_script = f"if(window.setFPS) {{ setFPS({fps_limit}); if(window.updateVolume) {{ updateVolume({volume}); }}}}"
@@ -85,7 +85,7 @@ class WebviewPlugin(AstraMintPaperPlugin):
             self.webview = None
 
     def handle_event(self, event_type, data):
-        # The central router for all incoming engine commands
+        # Roteador central de eventos do motor
         if not self.webview:
             return
 
@@ -102,17 +102,17 @@ class WebviewPlugin(AstraMintPaperPlugin):
         elif event_type == "SYS_STATS":
             self._update_system_stats(data)
 
-    # --- Internal Event Handlers ---
+    # --- Manipuladores Internos de Eventos ---
 
     def _set_paused(self, should_pause):
-        # 1. Native WebKit Rendering Pause (if supported)
+        # 1. Pausa nativa de renderizacao do WebKit (quando suportado)
 
         self.is_paused = should_pause
 
         if hasattr(self.webview, 'set_is_paused'):
             self.webview.set_is_paused(should_pause)
 
-        # 2. The Coma Script: Hijack with Callback Recovery
+        # 2. Suspensao de animacoes e timers JS durante a pausa
         val = "true" if should_pause else "false"
         script = f"""
         (function() {{
