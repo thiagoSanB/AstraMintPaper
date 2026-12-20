@@ -13,7 +13,7 @@ TEXTS = {
         "no_audio": "Este vídeo não possui faixa de áudio",
         "filter_lbl": "Filtro (todos os monitores):", "f_none": "Normal (Sem filtro)",
         "f_warm": "Quente", "f_cold": "Frio", "f_bw": "Preto e Branco",
-        "f_invert": "Inverter Cores", "bright_lbl": "Brilho:", "fps_lbl": "FPS:", "save": "Salvar",
+        "f_invert": "Inverter Cores", "brightness": "Brilho:", "fps": "FPS:", "save": "Salvar",
     },
     "es": {
         "screen": "Monitor: Pantalla", "video": "Video:", "select": "Seleccionar video...",
@@ -21,7 +21,7 @@ TEXTS = {
         "no_audio": "Este video no tiene pista de audio",
         "filter_lbl": "Filtro (todos los monitores):", "f_none": "Normal (Sin filtro)",
         "f_warm": "Cálido", "f_cold": "Frío", "f_bw": "Blanco y Negro",
-        "f_invert": "Invertir Colores", "bright_lbl": "Brillo:", "fps_lbl": "FPS:", "save": "Guardar",
+        "f_invert": "Invertir Colores", "brightness": "Brillo:", "fps": "FPS:", "save": "Guardar",
     },
     "en": {
         "screen": "Monitor: Screen", "video": "Video:", "select": "Select video...",
@@ -29,7 +29,7 @@ TEXTS = {
         "no_audio": "This video has no audio track",
         "filter_lbl": "Filter (all monitors):", "f_none": "Normal (No filter)",
         "f_warm": "Warm", "f_cold": "Cold", "f_bw": "Black & White",
-        "f_invert": "Invert Colors", "bright_lbl": "Brightness:", "fps_lbl": "FPS:", "save": "Save",
+        "f_invert": "Invert Colors", "brightness": "Brightness:", "fps": "FPS:", "save": "Save",
     },
 }[get_lang()]
 
