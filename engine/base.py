@@ -1,22 +1,30 @@
-class AstraMintPaperEvents:
-    SET_MUTED = "SET_MUTED"
+from abc import ABC, abstractmethod
+from enum import Enum
+
+class AstraMintPaperEvents(str, Enum):
     SET_PAUSED = "SET_PAUSED"
-    # Future events like MOUSE_MOVE can go here
+    SET_MUTED = "SET_MUTED"
+    SET_VOLUME = "SET_VOLUME"
+    SET_FILTER = "SET_FILTER"
+    SET_BRIGHTNESS = "SET_BRIGHTNESS"
+    SET_FPS = "SET_FPS"
+    MOUSE_MOVE = "MOUSE_MOVE"
+    MOUSE_CLICK = "MOUSE_CLICK"
+    SYS_STATS = "SYS_STATS"
 
-class AstraMintPaperPlugin:
-    def __init__(self, engine, settings):
-        self.engine = engine      # The AstraMintPaperEngine (the GTK window)
-        self.settings = settings  # The dictionary from config.json
-        self.is_ready = False
+class AstraMintPaperPlugin(ABC):
+    def __init__(self, engine, settings: dict):
+        self.engine = engine
+        self.settings = settings
 
-    def setup(self):
-        """Called when the plugin is first loaded. Must return True if successful."""
-        raise NotImplementedError("Plugins must implement setup()")
-
-    def teardown(self):
-        """Called when the plugin is being destroyed or swapped."""
+    @abstractmethod
+    def setup(self) -> bool:
         pass
 
-    def handle_event(self, event_type, data):
-        """The main pipeline for all state changes (pause, mute, etc)."""
+    @abstractmethod
+    def teardown(self) -> None:
+        pass
+
+    @abstractmethod
+    def handle_event(self, event_type: str, data: dict) -> None:
         pass

@@ -1,99 +1,55 @@
-import gi
 import json
-import os
-
-# We specify version 3.0 for Linux Mint (Cinnamon/X11) compatibility
-gi.require_version('Gdk', '3.0')
+from pathlib import Path
+import gi
+gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk
 
-def get_monitor_data():
-    """
-    Scans the system for all connected monitors and returns a list 
-    of dictionaries containing geometry and hardware info.
-    """
+CONFIG_FILE = Path(__file__).resolve().parent.parent / "config.json"
+
+def detect_connected_monitors() -> list[dict]:
     display = Gdk.Display.get_default()
     if not display:
         return []
-
     monitors = []
-    
-    # Iterate through all detected outputs
-    for i in range(display.get_n_monitors()):
-        monitor = display.get_monitor(i)
-        geometry = monitor.get_geometry()
-        
-        # Pull manufacturer and model (handles potential NULL/None values)
-        brand = monitor.get_manufacturer() or "Generic"
-        model = monitor.get_model() or f"Display-{i}"
-        
-        # Calculate orientation based on relative width/height
-        orientation = "portrait" if geometry.height > geometry.width else "landscape"
-
+    for idx in range(display.get_n_monitors()):
+        mon = display.get_monitor(idx)
+        geo = mon.get_geometry()
         monitors.append({
-            "id": i,
-            "name": f"{brand} {model}",
-            "isPrimary": monitor.is_primary(),
-            "geometry": {
-                "x": geometry.x,
-                "y": geometry.y,
-                "w": geometry.width,
-                "h": geometry.height
-            },
-            "orientation": orientation,
-            "scale_factor": monitor.get_scale_factor(),
-            "is_muted": False,
-            "volume": 50,
-            "performance_mode": True,
-            "fps_limit": 60,
-            "active_preset_path": os.path.join("presets", "circle", "circle.html")
+            "id": idx,
+            "name": mon.get_model() or f"Display-{idx + 1}",
+            "geometry": {"x": geo.x, "y": geo.y, "w": geo.width, "h": geo.height},
         })
-    
     return monitors
 
-def sync_config(config_path="config.json"):
-    """
-    Updates the config.json file by comparing current hardware 
-    against saved settings.
-    """
-    current_hardware = get_monitor_data()
-    
-    # Ensure the config file exists
-    if not os.path.exists(config_path):
-        default_config = {
-            "engine_version": "1.0.0",
-            "monitors": current_hardware
-        }
-        with open(config_path, 'w') as f:
-            json.dump(default_config, f, indent=4)
-        return default_config
-
-    # Load existing config
-    with open(config_path, 'r') as f:
+def sync_config() -> dict:
+    detected = detect_connected_monitors()
+    if CONFIG_FILE.is_file():
         try:
-            config = json.load(f)
-        except json.JSONDecodeError:
-            config = {"engine_version": "1.0.0", "monitors": []}
+            config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            config = {}
+    else:
+        config = {}
 
-    # MERGE LOGIC: Update existing monitor geometries but keep user settings
-    # For a public engine, we match by Monitor ID or Name
-    updated_monitors = []
-    for hardware in current_hardware:
-        # Check if we already have settings for this monitor
-        existing = next((m for m in config["monitors"] if m["name"] == hardware["name"]), None)
-        
-        if existing:
-            # Update physical data (geometry changes)
-            existing["geometry"] = hardware["geometry"]
-            existing["isPrimary"] = hardware["isPrimary"]
-            existing["orientation"] = hardware["orientation"]
-            updated_monitors.append(existing)
-        else:
-            # New monitor found! get_monitor_data already populated the defaults.
-            updated_monitors.append(hardware)
+    config.setdefault("global_filter", "none")
+    config.setdefault("global_brightness", 0)
+    config.setdefault("global_fps", 60)
 
-    config["monitors"] = updated_monitors
-    
-    with open(config_path, 'w') as f:
-        json.dump(config, f, indent=4)
-        
+    saved_monitors = {m.get("id"): m for m in config.get("monitors", []) if isinstance(m, dict)}
+    synced_monitors = []
+
+    for det in detected:
+        mid = det["id"]
+        prev = saved_monitors.get(mid, {})
+        synced_monitors.append({
+            "id": mid,
+            "name": det["name"],
+            "geometry": det["geometry"],
+            "active_preset_path": prev.get("active_preset_path", ""),
+            "is_muted": prev.get("is_muted", True),
+            "volume": prev.get("volume", 50),
+        })
+
+    config["monitors"] = synced_monitors
+    CONFIG_FILE.write_text(json.dumps(config, indent=4, ensure_ascii=False), encoding="utf-8")
     return config
