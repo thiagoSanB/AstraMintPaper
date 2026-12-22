@@ -8,6 +8,7 @@ Motor de papéis de parede animados (MP4, WebM, MKV, HTML) para Linux com suport
 - **Preview antes de salvar:** Teste papéis de parede com **Confirmar** e grave definitivamente com **Salvar** (fechar a janela no `X` restaura o papel de parede e o áudio anteriores).
 - **Shaders GLSL e Controle Global:** Aplique filtros (**Normal, Quente, Frio, Preto e Branco, Inverter Cores**), ajuste de **Brilho** e limite de **FPS (30/60)** simultaneamente em todos os monitores via GPU.
 - **Pausa Inteligente:** Pausa automaticamente apenas no monitor onde houver janela em tela cheia/maximizada e pausa todas as telas ao bloquear a sessão.
+- **Editor Visual Aprimorado (v1.1.0):** Busca em tempo real no seletor de vídeos, ordenação alfabética instantânea (`a⋯z` / `z⋯a`), miniaturas com efeito de película e ampliação sobreposta no hover, botão de recarregar no cabeçalho e cores adaptativas aos temas Claro, Escuro e Misto do sistema.
 - **Controle Inteligente de Áudio:** Detecta automaticamente se o vídeo possui trilha sonora, bloqueando o controle de volume em vídeos mudos.
 - **Segurança e Estabilidade:** Verificação de integridade `SHA256SUMS` na inicialização, bloqueio de instância única, Watchdog gráfico e controle de memória.
 
@@ -21,6 +22,9 @@ chmod +x setup.sh
 ```
 
 Após instalar, procure por **AstraMintPaper** no menu de aplicativos do seu sistema ou ative **Iniciar com o sistema** pelo ícone na bandeja.
+
+
+> **Nota:** Para exibir as miniaturas dos vídeos no editor visual, recomenda-se ter o `ffmpeg` instalado no sistema (`sudo apt install ffmpeg`).
 
 ## Verificação de Integridade
 Para auditar manualmente os arquivos antes de executar:
