@@ -6,7 +6,7 @@ os.chdir(BASE_DIR)
 
 import glob
 TEMP_DIR = tempfile.gettempdir()
-for _old_sock in glob.glob(os.path.join(TEMP_DIR, "/tmp/astrampv_*.sock")):
+for _old_sock in glob.glob(os.path.join(TEMP_DIR, "astrampv_*.sock")):
     try:
         os.remove(_old_sock)
     except Exception:
