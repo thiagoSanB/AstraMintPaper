@@ -1,16 +1,18 @@
 import os
+import tempfile
 import fcntl
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE_DIR)
 
 import glob
-for _old_sock in glob.glob("/tmp/astrampv_*.sock"):
+TEMP_DIR = tempfile.gettempdir()
+for _old_sock in glob.glob(os.path.join(TEMP_DIR, "/tmp/astrampv_*.sock")):
     try:
         os.remove(_old_sock)
     except Exception:
         pass
 
-_LOCK_FILE = open("/tmp/astramintpaper.lock", "w")
+_LOCK_FILE = open(os.path.join(TEMP_DIR, "astramintpaper.lock"), "w")
 try:
     fcntl.flock(_LOCK_FILE, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except BlockingIOError:
