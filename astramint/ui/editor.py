@@ -121,7 +121,7 @@ def _gerar_miniatura(caminho_arquivo, largura=54, altura=34, largura_hover=86, a
     if not os.path.isfile(caminho_arquivo):
         return None
     ext = os.path.splitext(caminho_arquivo)[1].lower()
-    hash_nome = hashlib.md5(caminho_arquivo.encode()).hexdigest()
+    hash_nome = hashlib.sha256(caminho_arquivo.encode()).hexdigest()
     thumb_path = os.path.join(tempfile.gettempdir(), f"astramint_thumb_film_{hash_nome}.jpg")
 
     bw, bh = 160, 90
