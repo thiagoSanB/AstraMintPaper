@@ -12,3 +12,13 @@ pyrightconfig.json
 *~
 videos/*
 !videos/.gitkeep
+
+# arquivos pessoais e temporarios
+imagens/*
+!imagens/.gitkeep
+*.bak*
+*.save
+__pycache__/
+diagnostico_log.txt
+coletar_log.py
+previa.png

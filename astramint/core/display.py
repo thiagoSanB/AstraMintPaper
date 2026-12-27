@@ -3,6 +3,8 @@ from pathlib import Path
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk
+from astramint.core.clock_overlay import ensure_clock_config
+from astramint.ui.i18n import get_lang
 
 CONFIG_FILE = Path(__file__).resolve().parents[2] / "config.json"
 
@@ -35,6 +37,8 @@ def sync_config() -> dict:
     config.setdefault("global_filter", "none")
     config.setdefault("global_brightness", 0)
     config.setdefault("global_fps", 60)
+    config.setdefault("global_effect", "none")
+    config.setdefault("effect_points", {})
 
     saved_monitors = {m.get("id"): m for m in config.get("monitors", []) if isinstance(m, dict)}
     synced_monitors = []
@@ -49,6 +53,7 @@ def sync_config() -> dict:
             "active_preset_path": prev.get("active_preset_path", ""),
             "is_muted": prev.get("is_muted", True),
             "volume": prev.get("volume", 50),
+            "clock": ensure_clock_config(prev.get("clock"), lang=get_lang())
         })
 
     config["monitors"] = synced_monitors

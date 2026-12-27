@@ -27,6 +27,11 @@ from gi.repository import Gtk, GLib, Gdk
 GLib.set_prgname("AstraMintPaper")
 GLib.set_application_name("AstraMintPaper")
 from gi.repository import AyatanaAppIndicator3 as AppIndicator
+try:
+    gi.require_version('XApp', '1.0')
+    from gi.repository import XApp
+except (ValueError, ImportError):
+    XApp = None
 import signal
 import sys
 import psutil
@@ -35,6 +40,7 @@ from astramint.core.window import AstraMintPaperEngine
 from astramint.core.display import sync_config
 from astramint.core.tracker import AstraMintPaperTracker
 from astramint.players.webview import WebviewPlugin
+from astramint.players.image import ImagePlugin
 from astramint.players.mp4 import Mp4Plugin
 from astramint.ui.editor import AstraMintPaperEditor
 
@@ -50,6 +56,9 @@ class AstraMintPaperApp:
         for mon_data in self.config.get('monitors', []):
             engine = AstraMintPaperEngine(mon_data)
             self.engines.append(engine)
+        from astramint.ui.effects_overlay import EffectsManager
+        EffectsManager.apply(self.config, self.engines)
+
         GLib.timeout_add(1000, self._deferred_load_plugins)
 
         self.tracker = AstraMintPaperTracker(self.engines)
@@ -104,7 +113,8 @@ class AstraMintPaperApp:
                 "muted": self.config['monitors'][mon_idx].get("is_muted", True),
                 "volume": self.config['monitors'][mon_idx].get("volume", 50),
                 "fps_limit": self.config.get("global_fps", 60),
-                "filter": self.config.get("global_filter", "none")
+                "filter": self.config.get("global_filter", "none"),
+                "color_filter": self.config.get("global_filter", "none")
             }
             self.engines[mon_idx].load_plugin(Mp4Plugin, settings)
         elif ext == 'html':
@@ -113,11 +123,49 @@ class AstraMintPaperApp:
                 "muted": self.config['monitors'][mon_idx].get("is_muted", True),
                 "volume": self.config['monitors'][mon_idx].get("volume", 50),
                 "fps_limit": self.config.get("global_fps", 60),
-                "filter": self.config.get("global_filter", "none")
+                "filter": self.config.get("global_filter", "none"),
+                "color_filter": self.config.get("global_filter", "none")
             }
             self.engines[mon_idx].load_plugin(WebviewPlugin, settings)
+        elif ext in ('png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'):
+            settings = {
+                "image_path": file_path,
+                "muted": True,
+                "volume": 0,
+                "fps_limit": self.config.get("global_fps", 60),
+                "filter": self.config.get("global_filter", "none"),
+                "color_filter": self.config.get("global_filter", "none"),
+            }
+            self.engines[mon_idx].load_plugin(ImagePlugin, settings)
+        elif ext in ('png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'):
+            settings = {
+                "image_path": file_path,
+                "muted": True,
+                "volume": 0,
+                "fps_limit": self.config.get("global_fps", 60),
+                "filter": self.config.get("global_filter", "none"),
+                "color_filter": self.config.get("global_filter", "none")
+            }
+            self.engines[mon_idx].load_plugin(ImagePlugin, settings)
+
+        filtro_atual = self.config.get("global_filter", "none")
+        def _reaplicar_filtro(idx=mon_idx, fk=filtro_atual):
+            if idx < len(self.engines):
+                self.engines[idx].handle_event("SET_FILTER", {"filter": fk})
+            return False
+        GLib.timeout_add(350, _reaplicar_filtro)
 
     def setup_tray(self):
+        if XApp and XApp.StatusIcon.any_monitors():
+            self.status_icon = XApp.StatusIcon()
+            self.status_icon.set_name("astramintpaper")
+            self.status_icon.set_icon_name(os.path.join(BASE_DIR, "assets", "astramintpaper.png"))
+            self.status_icon.set_tooltip_text("AstraMintPaper")
+            self.status_icon.set_secondary_menu(self.build_tray_menu(show_toggle=False))
+            self.status_icon.connect("activate", self._on_tray_activate)
+            self.status_icon.set_visible(True)
+            return
+
 
         icon_path = os.path.join(BASE_DIR, "assets", "astramintpaper.png")
         self.indicator= AppIndicator.Indicator.new(
@@ -167,32 +215,40 @@ class AstraMintPaperApp:
             return {
                 "editor": "Abrir o editor",
                 "autostart": "Iniciar com o sistema",
-                "quit": "Sair do AstraNexus"
+                "restart": "Reiniciar",
+                "quit": "Sair"
             }
         elif lang.startswith("es"):
             return {
                 "editor": "Abrir el editor",
                 "autostart": "Iniciar con el sistema",
-                "quit": "Salir de AstraNexus"
+                "restart": "Reiniciar",
+                "quit": "Salir"
             }
         return {
             "editor": "Open Editor",
             "autostart": "Start with system",
-            "quit": "Quit AstraNexus"
+            "restart": "Restart",
+                "quit": "Quit"
         }
 
-    def build_tray_menu(self):
+    def build_tray_menu(self, show_toggle=True):
         labels = self._get_tray_labels()
         menu = Gtk.Menu()
 
-        item_editor = Gtk.MenuItem(label=labels["editor"])
-        item_editor.connect("activate", self.show_editor)
-        menu.append(item_editor)
+        if show_toggle:
+            item_editor = Gtk.MenuItem(label=labels["editor"])
+            item_editor.connect("activate", self.show_editor)
+            menu.append(item_editor)
 
         self.item_autostart = Gtk.CheckMenuItem(label=labels["autostart"])
         self.item_autostart.set_active(self._is_autostart_enabled())
         self.item_autostart.connect("toggled", self._toggle_autostart)
         menu.append(self.item_autostart)
+
+        item_restart = Gtk.MenuItem(label=labels["restart"])
+        item_restart.connect("activate", self.restart)
+        menu.append(item_restart)
 
         menu.append(Gtk.SeparatorMenuItem())
 
@@ -214,6 +270,25 @@ class AstraMintPaperApp:
                 m["was_paused"] = None
             self.tracker.last_check_time = 0
             self.tracker.update()
+
+    def _on_tray_activate(self, icon, button, time):
+        if button == Gdk.BUTTON_PRIMARY:
+            self.toggle_editor(time)
+
+    def toggle_editor(self, time=0):
+        if not self.ui.get_visible():
+            self.show_editor(None)
+        self.ui.deiconify()
+        self.ui.present_with_time(time)
+
+    def restart(self, *args):
+        if hasattr(self, "mouse_listener"):
+            self.mouse_listener.stop()
+        for engine in self.engines:
+            if engine.plugin:
+                engine.plugin.teardown()
+            engine.window.destroy()
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
 
     def show_editor(self, source):
         if hasattr(self.ui, "prepare_session"):
@@ -352,6 +427,9 @@ class AstraMintPaperApp:
         # Encerra limpo ao fechar o aplicativo
         if hasattr(self, 'mouse_listener'):
             self.mouse_listener.stop()
+
+        from astramint.ui.effects_overlay import EffectsManager
+        EffectsManager.teardown()
             
         for engine in self.engines:
             if engine.plugin:

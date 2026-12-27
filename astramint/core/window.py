@@ -3,6 +3,7 @@ import subprocess
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib
+from astramint.core.clock_window import ClockWindow
 
 IS_WAYLAND = os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or bool(os.environ.get("WAYLAND_DISPLAY"))
 
@@ -66,6 +67,8 @@ class AstraMintPaperEngine:
         self.container = Gtk.Box()
         self.window.add(self.container)
         self.plugin = None
+        self.clock_window = ClockWindow(self)
+        GLib.timeout_add(1800, self.clock_window.refresh)
 
     def _anchor_once(self):
         """Posiciona o video atras dos icones da area de trabalho sem causar flickering."""
