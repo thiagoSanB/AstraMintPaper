@@ -196,12 +196,8 @@ def _gerar_miniatura(caminho_arquivo, largura=54, altura=34, largura_hover=86, a
     return Gtk.Image.new_from_pixbuf(pb_normal), pb_normal, pb_hover
 
 def _trace_editor(msg):
-    try:
-        import time as _t
-        with open("/tmp/cmp_mon.log", "a", encoding="utf-8") as _f:
-            _f.write(f"{_t.monotonic():.3f} {msg}\n")
-    except Exception:
-        pass
+    """Log de depuracao desativado."""
+    pass
 
 class AstraMintPaperEditor(Gtk.Window):
 
