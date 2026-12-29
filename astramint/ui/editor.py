@@ -318,10 +318,6 @@ class AstraMintPaperEditor(Gtk.Window):
         self.connect("show", lambda _w: self._marcar_editor(True))
         self.connect("hide", lambda _w: self._marcar_editor(False))
 
-        def _marcar_editor(self, aberto):
-            from astramint.ui.effects_overlay import EffectsOverlay
-            EffectsOverlay.set_editor_aberto(aberto)
-
         self.int_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, halign=Gtk.Align.START, width_request=520)
         self.int_box.pack_start(Gtk.Label(label=TEXTS["intensity_lbl"]), False, False, 0)
         self.iscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 10, 200, 10)
@@ -331,28 +327,6 @@ class AstraMintPaperEditor(Gtk.Window):
         self.int_box.show_all()
         self.int_box.set_no_show_all(True)
         box.pack_start(self.int_box, False, False, 2)
-
-        # NOVO (método)
-        def _on_ichange(self, s):
-            from astramint.ui.effects_overlay import EffectsManager
-            valor = int(s.get_value())
-            self.app_ref.config["effect_intensity"] = valor
-            EffectsManager.set_intensity(valor)
-
-        # no fim de _aplicar_efeito
-        self.int_box.set_visible(self.app_ref.config.get("global_effect", "none") != "none")
-
-        # em prepare_session, após self.eff_combo.set_active_id(self._eff)
-        self._eff_int = self.app_ref.config.get("effect_intensity", 100)
-        self.iscale.set_value(self._eff_int)
-        self.int_box.set_visible(self._eff != "none")
-
-        # em on_save_clicked, antes de gravar o config.json
-        self._eff_int = self.app_ref.config.get("effect_intensity", 100)
-
-        # nas primeiras linhas de on_delete_event
-        self.hide()
-        self.app_ref.config["effect_intensity"] = self._eff_int
 
         # Linha inferior dedicada ao Slider de Brilho com marcacoes graduadas
         b_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, halign=Gtk.Align.START, width_request=520)

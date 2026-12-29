@@ -2,6 +2,9 @@ import math, random, time
 
 import gi
 import cairo
+from astramint.core.window import HAS_LAYER_SHELL
+if HAS_LAYER_SHELL:
+    from gi.repository import GtkLayerShell
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib, Gdk, GdkPixbuf
 
@@ -174,6 +177,19 @@ class EffectsOverlay(Gtk.Window):
         except Exception:
             pass
 
+        if HAS_LAYER_SHELL:
+            GtkLayerShell.init_for_window(self)
+            GtkLayerShell.set_layer(self, GtkLayerShell.Layer.BOTTOM)
+            GtkLayerShell.set_exclusive_zone(self, -1)
+            for edge in (
+                GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM,
+                GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT
+            ):
+                GtkLayerShell.set_anchor(self, edge, True)
+            display = Gdk.Display.get_default()
+            if self.mon_id < display.get_n_monitors():
+                GtkLayerShell.set_monitor(self, display.get_monitor(self.mon_id))
+
         screen = self.get_screen()
         visual = screen.get_rgba_visual()
         if visual:
@@ -259,13 +275,14 @@ class EffectsOverlay(Gtk.Window):
 
         onda = self.effect == "wave"
         hint = Gdk.WindowTypeHint.DESKTOP if onda else Gdk.WindowTypeHint.DOCK
-        if self.get_type_hint() != hint:
-            self.hide()
-            self.unrealize()
-            self.set_type_hint(hint)
-        self.set_keep_below(not onda)
+        if not HAS_LAYER_SHELL:
+            if self.get_type_hint() != hint:
+                self.hide()
+                self.unrealize()
+                self.set_type_hint(hint)
+            self.set_keep_below(not onda)
         self.show_all()
-        if onda:
+        if onda and not HAS_LAYER_SHELL:
             GLib.timeout_add(300, self._abaixo_dos_icones)
         self._start_tick()
         # A janela so tem Gdk.Window apos ser exibida: aplica o input mode
