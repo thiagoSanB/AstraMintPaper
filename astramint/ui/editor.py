@@ -8,8 +8,8 @@ from astramint.ui.i18n import TEXTS, FILTERS, EFFECTS, get_lang, get_clock_texts
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DADOS_DIR = Path(GLib.get_user_data_dir()) / "astramintpaper"
-VIDEOS_DIR = BASE_DIR / "videos"
-IMAGENS_DIR = BASE_DIR / "imagens"
+VIDEOS_DIR = DADOS_DIR / "videos"
+IMAGENS_DIR = DADOS_DIR / "imagens"
 
 def _listar(pasta, extensoes):
     """Lista a pasta do usuario e tambem a antiga, dentro do projeto."""
@@ -631,7 +631,7 @@ class AstraMintPaperEditor(Gtk.Window):
                     base_files = _listar(IMAGENS_DIR, exts_ativas)
                 else:
                     exts_ativas = EXTS
-                    base_files = listar(VIDEOS_DIR, exts_ativas)
+                    base_files = _listar(VIDEOS_DIR, exts_ativas)
                 caminho_ok = (
                     caminho_atual
                     and os.path.isfile(caminho_atual)
