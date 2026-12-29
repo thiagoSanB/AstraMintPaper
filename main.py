@@ -37,7 +37,7 @@ import sys
 import psutil
 
 from astramint.core.window import AstraMintPaperEngine
-from astramint.core.display import sync_config
+from astramint.core.display import sync_config, CONFIG_FILE
 from astramint.core.tracker import AstraMintPaperTracker
 from astramint.players.webview import WebviewPlugin
 from astramint.players.image import ImagePlugin
@@ -47,9 +47,6 @@ from astramint.ui.editor import AstraMintPaperEditor
 
 class AstraMintPaperApp:
     def __init__(self):
-        if not os.path.isfile("config.json") and os.path.isfile("config.example.json"):
-            import shutil
-            shutil.copy("config.example.json", "config.json")
         self.config = sync_config()
         self.engines = []
         
@@ -95,7 +92,7 @@ class AstraMintPaperApp:
         return False
 
     def save_config(self):
-        with open('config.json', 'w', encoding='utf-8') as f:
+        with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
             json.dump(self.config, f, indent=4)
 
     def load_preset_to_monitor(self, mon_idx, file_path, save=True):

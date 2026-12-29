@@ -3,6 +3,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Pango, GdkPixbuf, GLib, Gdk
 from pathlib import Path
 from astramint.core.clock_overlay import ensure_clock_config
+from astramint.core.display import CONFIG_FILE
 from astramint.ui.i18n import TEXTS, FILTERS, EFFECTS, get_lang, get_clock_texts
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -357,7 +358,7 @@ class AstraMintPaperEditor(Gtk.Window):
 
     def _restaurar_relogios(self):
         from astramint.core.clock_window import ClockWindow
-        salvo = json.loads((BASE_DIR / "config.json").read_text(encoding="utf-8"))
+        salvo = json.loads((CONFIG_FILE).read_text(encoding="utf-8"))
         relogios = {m.get("id"): m.get("clock") for m in salvo.get("monitors", [])}
         for janela in ClockWindow.instances:
             mon = janela.engine.mon
@@ -1112,7 +1113,7 @@ class AstraMintPaperEditor(Gtk.Window):
         self.app_ref.config["global_filter"] = self.app_ref.config.get("global_filter", self._filt)
         self._eff = self.app_ref.config.get("global_effect", "none")
         self._eff_int = self.app_ref.config.get("effect_intensity", 100)
-        with open(BASE_DIR / "config.json", "w", encoding="utf-8") as f: json.dump(self.app_ref.config, f, indent=4)
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f: json.dump(self.app_ref.config, f, indent=4)
         self._atualizar_estado_fps()
         self._snap = copy.deepcopy(self.app_ref.config.get("monitors", [])); self._filt = self.app_ref.config.get("global_filter", "none")
         self._aplicar_efeito()

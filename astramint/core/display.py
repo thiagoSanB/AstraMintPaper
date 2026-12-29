@@ -1,12 +1,27 @@
 import json
+import shutil
 from pathlib import Path
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gdk
+from gi.repository import Gdk, GLib
 from astramint.core.clock_overlay import ensure_clock_config
 from astramint.ui.i18n import get_lang
 
-CONFIG_FILE = Path(__file__).resolve().parents[2] / "config.json"
+APP_DIR = Path(__file__).resolve().parents[2]
+CONFIG_DIR = Path(GLib.get_user_config_dir()) / "astramintpaper"
+CONFIG_FILE = CONFIG_DIR / "config.json"
+
+def _preparar_config():
+    """Cria a pasta do usuario e copia a configuracao antiga na primeira vez."""
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    if CONFIG_FILE.exists():
+        return
+    for origem in(APP_DIR / "config.json", APP_DIR / "config.example.json"):
+        if origem.is_file():
+            shutil.copy(origem, CONFIG_FILE)
+            return
+
+_preparar_config()
 
 def detect_connected_monitors() -> list[dict]:
     display = Gdk.Display.get_default()
