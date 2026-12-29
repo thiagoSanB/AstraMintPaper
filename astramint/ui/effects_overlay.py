@@ -360,14 +360,16 @@ class EffectsOverlay(Gtk.Window):
         eu = self.get_window()
         if not eu or self.effect != "wave":
             return False
-        minhas = [o.get_window() for o in EffectsOverlay.instances]
-        outras = [w for w in Gdk.Screen.get_default().get_window_stack() or []
+        nossas = Gtk.Window.list_toplevels()
+        minhas = [j.get_window() for j in nossas]
+        icones = [w for w in Gdk.Screen.get_default().get_window_stack() or []
                   if w not in minhas and w.get_type_hint() == Gdk.WindowTypeHint.DESKTOP]
-        alvo = [w for w in outras if tuple(w.get_origin())[1:] == (self.gx, self.gy)] or outras
-        if alvo:
-            eu.lower()                      # efeito vai para o fundo
-            for w in reversed(alvo[:-1]):   # papel de parede vai para baixo dele
-                w.lower()
+        # Sem janela de icones visivel (XWayland), o efeito fica onde esta
+        if icones:
+            eu.lower()
+            for j in nossas:
+                if j.get_title() == "AstraMintPaper-Canvas" and j.get_window():
+                    j.get_window().lower()
         Gdk.Display.get_default().flush()
         return False
 
@@ -481,13 +483,27 @@ class EffectsManager:
             eh_imagem = ov.arquivo.lower().endswith(EXTS_EFEITO)
             ov.filtro = config.get("global_filter", "none")
             ov.brilho = config.get("global_brightness", 0)
-            ov.set_effect(effect if eh_imagem else "none", pt, fps)
+            usa_overlay = eh_imagem and effect != "wave"
+            ov.set_effect(effect if usa_overlay else "none", pt, fps)
             ov.system.intensity = config.get("effect_intensity", 100) / 100.0
             if effect == "emitter":
                 ov.on_point_selected = cls._make_point_callback(config)
                 # No modo emissor a janela precisa de foco de clique
                 ov.set_accept_focus(False)
+
+        cls._engines = list(engines)
+        cls._atualizar_onda(effect, config.get("effect_intensity", 100))
         return EffectsOverlay.instances
+
+    _engines = []
+
+    @classmethod
+    def _atualizar_onda(cls, effect, valor):
+        for e in cls._engines:
+            e.onda = valor / 100.0 if effect == "wave" else 0.0
+            plugin = getattr(e, "plugin", None)
+            if hasattr(plugin, "atualizar_onda"):
+                plugin.atualizar_onda()
 
     @staticmethod
     def _make_point_callback(config):
@@ -507,6 +523,9 @@ class EffectsManager:
     def set_intensity(valor):
         for ov in EffectsOverlay.instances:
             ov.system.intensity = valor / 100.0
+        for e in EffectsManager._engines:
+            if getattr(e, "onda", 0.0) > 0:
+                e.onda = valor / 100.0
 
     @staticmethod
     def set_colors(config):

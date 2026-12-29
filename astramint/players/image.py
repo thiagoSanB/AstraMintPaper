@@ -1,7 +1,8 @@
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, GdkPixbuf, Gdk
+from gi.repository import Gtk, GdkPixbuf, Gdk, GLib
 from pathlib import Path
+import math
 import cairo
 
 from astramint.core.base import AstraMintPaperPlugin
@@ -16,6 +17,10 @@ class ImagePlugin(AstraMintPaperPlugin):
         self.pixbuf = None
         self.filter_name = (settings.get('color_filter') or settings.get('filter') or 'none').lower()
         self.brightness = int(settings.get('brightness', 0))
+        self._fundo = None
+        self._quadro = None
+        self._timer = None
+        self._t = 0.0
 
     @staticmethod
     def get_plugin_info():
@@ -52,6 +57,7 @@ class ImagePlugin(AstraMintPaperPlugin):
 
         self.engine.container.pack_start(self.area, True, True, 0)
         self.engine.window.show_all()
+        self.atualizar_onda()
         return True
 
     def _aplicar_filtro_cairo(self, cr, w, h):
@@ -113,6 +119,14 @@ class ImagePlugin(AstraMintPaperPlugin):
         w = max(1, alloc.width)
         h = max(1, alloc.height)
 
+        if getattr(self.engine, 'onda', 0.0) > 0:
+            self._desenhar_onda(cr, w, h)
+        else:
+            self._pintar(cr, w, h)
+        return False
+
+    def _pintar(self, cr, w, h):
+        """Imagem preenchendo a tela, com filtro e brilho."""
         pw = self.pixbuf.get_width()
         ph = self.pixbuf.get_height()
         scale = max(w / pw, h / ph)
@@ -126,13 +140,58 @@ class ImagePlugin(AstraMintPaperPlugin):
         cr.rectangle(0, 0, w, h)
         cr.clip()
         Gdk.cairo_set_source_pixbuf(cr, scaled, dx, dy)
-        cr.paint()
+        cr.paint()                        # linhas do meio sem mudança
         self._aplicar_filtro_cairo(cr, w, h)
         cr.restore()
-        return False
+
+    def atualizar_onda(self):
+        ativa = self.area is not None and getattr(self.engine, 'onda', 0.0) > 0
+        if ativa and not self._timer:
+            self._timer = GLib.timeout_add(33, self._passo)
+        elif not ativa and self._timer:
+            GLib.source_remove(self._timer)
+            self._timer = None
+            self._fundo = None
+        if self.area:
+            self.area.queue_draw()
+
+    def _passo(self):
+        self._t += 0.033
+        self.area.queue_draw()
+        return True
+
+    def _desenhar_onda(self, cr, w, h):
+        f = self._fundo
+        if f is None or (f.get_width(), f.get_height()) != (w, h):
+            self._fundo = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+            self._pintar(cairo.Context(self._fundo), w, h)
+            self._quadro = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+
+        ctx = cairo.Context(self._quadro)
+        ctx.set_operator(cairo.OPERATOR_SOURCE)
+        pat = cairo.SurfacePattern(self._fundo)
+        pat.set_filter(cairo.FILTER_BILINEAR)
+        pat.set_extend(cairo.EXTEND_PAD)
+        forca = self.engine.onda
+        for y in range(0, h, 8):
+            centro = y + 4.0
+            fase = self._t * 2.2 + (centro / h) * 14.0
+            dy = math.sin(fase) * (h * 0.012 * forca)
+            inv = 1.0 / (1.0 + 0.07 * forca * math.sin(fase * 0.8 + 1.3))
+            pat.set_matrix(cairo.Matrix(
+                inv, 0, 0, inv,
+                (w / 2.0) * (1.0 - inv), centro * (1.0 - inv) - dy))
+            ctx.set_source(pat)
+            ctx.rectangle(0, y, w, 8)
+            ctx.fill()
+
+        cr.set_source_surface(self._quadro, 0, 0)
+        cr.paint()
 
     def handle_event(self, event_type, data):
         data = data or {}
+        if event_type in ('SET_FILTER', 'SET_BRIGHTNESS'):
+            self._fundo = None
         if event_type == 'SET_FILTER':
             self.filter_name = (data.get('filter') or 'none').lower()
             if self.area:
@@ -143,6 +202,9 @@ class ImagePlugin(AstraMintPaperPlugin):
                 self.area.queue_draw()
 
     def teardown(self):
+        if self._timer:
+            GLib.source_remove(self._timer)
+            self._timer = None
         if self.area:
             self.area.destroy()
             self.area = None

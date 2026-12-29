@@ -19,6 +19,14 @@ except BlockingIOError:
     print("AstraMintPaper já está em execução!")
     raise SystemExit(0)
 
+if (os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
+        and "cinnamon" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+        and os.environ.get("DISPLAY")):
+    os.environ.pop("WAYLAND_DISPLAY", None)
+    os.environ["GDK_BACKEND"] = "x11"
+    os.environ["XDG_SESSION_TYPE"] = "x11"
+    os.environ["ASTRAMINT_XWAYLAND"] = "1"
+
 import gi
 import json
 gi.require_version('Gtk', '3.0')
@@ -451,5 +459,13 @@ class AstraMintPaperApp:
         Gtk.main()
 
 if __name__ == "__main__":
+    if os.environ.get("ASTRAMINT_XWAYLAND") == "1":
+        # No XWayland o menu dos seletores fecha ao soltar o clique: usa lista
+        from gi.repository import Gdk
+        css = Gtk.CssProvider()
+        css.load_from_data(b"combobox {-GtkComboBox-appears-as-list: 1; }")
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
     app = AstraMintPaperApp()
     app.run()
