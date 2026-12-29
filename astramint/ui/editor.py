@@ -7,8 +7,20 @@ from astramint.core.display import CONFIG_FILE
 from astramint.ui.i18n import TEXTS, FILTERS, EFFECTS, get_lang, get_clock_texts
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+DADOS_DIR = Path(GLib.get_user_data_dir()) / "astramintpaper"
 VIDEOS_DIR = BASE_DIR / "videos"
 IMAGENS_DIR = BASE_DIR / "imagens"
+
+def _listar(pasta, extensoes):
+    """Lista a pasta do usuario e tambem a antiga, dentro do projeto."""
+    pasta.mkdir(parents=True, exist_ok=True)
+    arquivos = []
+    for origem in (pasta, BASE_DIR / pasta.name):
+        if origem.is_dir():
+            arquivos += [str(p.resolve()) for p in sorted(origem.iterdir())
+                         if p.is_file() and p.suffix.lower() in extensoes]
+    return arquivos
+
 EXTS = (".mp4", ".webm", ".mkv", ".avi", ".mov", ".html")
 EXTS_IMG = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
 
@@ -454,8 +466,7 @@ class AstraMintPaperEditor(Gtk.Window):
                 pass
         self._outside_click_handlers = []
         self._items.clear()
-        VIDEOS_DIR.mkdir(exist_ok=True)
-        vids = [str(p.resolve()) for p in sorted(VIDEOS_DIR.iterdir()) if p.is_file() and p.suffix.lower() in EXTS]
+        vids = _listar(VIDEOS_DIR, EXTS)
 
         for idx, eng in enumerate(self.app_ref.engines):
             geo = eng.mon.get("geometry", {})
@@ -616,13 +627,11 @@ class AstraMintPaperEditor(Gtk.Window):
 
             def _obter_caminhos_modo(modo, caminho_atual):
                 if modo == "image":
-                    IMAGENS_DIR.mkdir(exist_ok=True)
                     exts_ativas = EXTS_IMG
-                    base_files = [str(fp.resolve()) for fp in sorted(IMAGENS_DIR.iterdir()) if fp.is_file() and fp.suffix.lower() in exts_ativas]
+                    base_files = _listar(IMAGENS_DIR, exts_ativas)
                 else:
-                    VIDEOS_DIR.mkdir(exist_ok=True)
                     exts_ativas = EXTS
-                    base_files = [str(fp.resolve()) for fp in sorted(VIDEOS_DIR.iterdir()) if fp.is_file() and fp.suffix.lower() in exts_ativas]
+                    base_files = listar(VIDEOS_DIR, exts_ativas)
                 caminho_ok = (
                     caminho_atual
                     and os.path.isfile(caminho_atual)
